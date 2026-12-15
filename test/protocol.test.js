@@ -32,17 +32,17 @@ test("decode byte order, signed scale, offset, multiplex, extended and short fra
     return result;
   }
   assert.deepEqual(read("0,321,0,0,8,C85DFFF6BC2A0005"),
-    {pack_voltage:240.08, pack_current:-6, motor_rpm:0xabc});
+    {pack_voltage:240.08, pack_current:-6, motor_1_rpm:0xabc});
   assert.deepEqual(read("1,321,0,0,2,C85D"), {pack_voltage:240.08});
   assert.deepEqual(read("2,00000321,1,0,6,FFFFFFFF0FFE"),
     {module_02:4294967295, temp_16:-2});
   assert.deepEqual(read("3,321,0,1,8,"), {});
 });
 
-test("all 29 template names match and incomplete maps cannot fabricate data", () => {
+test("all 42 template names match and incomplete maps cannot fabricate data", () => {
   const template = fs.readFileSync(__dirname + "/../viewer/signal-map.csv", "utf8");
   assert.deepEqual(template.trim().split("\n").slice(1).map(s => s.split(",")[0]), T.signals);
-  assert.equal(T.signals.length, 29);
+  assert.equal(T.signals.length, 42);
   assert.throws(() => T.parseMap(template));
   const row = "pack_current,321,0,0,16,intel,1,1,0,,";
   assert.equal(T.parseMap(template.replace("pack_current,,,,,,,,,,", row)).size, 1);
@@ -50,4 +50,19 @@ test("all 29 template names match and incomplete maps cannot fabricate data", ()
                       row.replace("intel","other"), row.replace("0,,","0,8,7")]) {
     assert.throws(() => T.parseMap(T.header + "\n" + bad));
   }
+});
+
+test("native VESC map uses separate IDs, signed measurements and per-motor pole pairs", () => {
+  assert.throws(() => T.vescTemplate([{id:1,pairs:7}, {id:1,pairs:8}]));
+  assert.throws(() => T.vescTemplate([{id:1,pairs:0}, {id:2,pairs:8}]));
+  const csv = T.vescTemplate([{id:10,pairs:7}, {id:42,pairs:4}]);
+  const map = T.parseMap(csv);
+  const values = {};
+  for (const line of ["1,0000090A,1,0,8,00001B58FF9C0000", "2,0000092A,1,0,8,FFFFE0C0007D0000",
+                      "3,0000100A,1,0,8,0190028A00000000", "4,0000102A,1,0,8,01C202BC00000000"]) {
+    T.decode(map, T.parseLine(line), (key, value) => values[key] = value);
+  }
+  assert.deepEqual(values, {motor_1_rpm:1000, motor_1_current:-10, motor_2_rpm:-2000,
+    motor_2_current:12.5, controller_1_temp:40, motor_1_temp:65,
+    controller_2_temp:45, motor_2_temp:70});
 });

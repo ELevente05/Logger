@@ -81,7 +81,7 @@ article { background: linear-gradient(135deg, #232326, var(--panel) 55%); border
 h2 { text-transform: uppercase; font-style: italic; font-size: 16px; font-weight: 800; letter-spacing: .3px }
 .metrics article { --accent: var(--highlight); padding-bottom: 0; overflow: hidden }
 #pack_current { --accent: var(--rose) }
-#motor_rpm { --accent: #ff3744 }
+.metrics .drive { --accent: #ff3744 }
 .metrics h2 { color: var(--dim); font-size: 14px; margin-bottom: 8px; letter-spacing: 0 }
 .metrics h2::before { content: ""; display: inline-block; height: 12px; width: 5px;
   margin-right: 9px; background: var(--accent); border-radius: 2px; transform: skewX(-28deg) }
@@ -130,4 +130,108 @@ td:first-child { color: var(--highlight) }
   .summary, .recorder { flex-wrap: wrap }
   .brand svg { width: 155px }
   button { padding: 8px }
+}
+
+/* Hybrid powertrain and diagnostics */
+#critical {
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1px;
+  background: var(--line); margin-bottom: 16px; border: 1px solid var(--line);
+}
+#critical div { padding: 12px 16px; background: var(--panel); min-width: 0 }
+#critical span { color: var(--dim); font-size: 11px; font-weight: 650; letter-spacing: 1px; text-transform: uppercase }
+#critical b { display: block; margin-top: 6px; font-size: 16px; overflow-wrap: anywhere }
+#critical b::before { content: ""; display: inline-block; height: 7px; width: 7px; border-radius: 50%; margin: 0 8px 2px 0; background: currentColor }
+#critical .unknown { color: #aaaab1 }
+.pack { display: grid; gap: 12px; min-width: 0 }
+.pack article, .drive { padding-top: 15px }
+.pack canvas { height: 38px }
+.drive canvas { height: 68px; margin-bottom: 8px }
+.metrics strong { font-size: clamp(30px, 2.7vw, 40px) }
+.drive dl { margin: 0 }
+.drive dl div { display: flex; align-items: center; justify-content: space-between; gap: 5px;
+  padding: 9px 0; border-top: 1px solid var(--line) }
+.drive dt { font-size: 13px; color: var(--dim) }
+.drive dd { margin: 0; font: bold 16px var(--mono); white-space: nowrap }
+.diagnosticGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px }
+#systems td { font-size: 13px; padding: 11px 9px }
+#systems td:first-child { color: var(--text); font-family: "Segoe UI", Arial, sans-serif }
+#systems td:nth-child(2), #systems td:last-child:not(.bad,.good) { color: var(--dim) }
+#systems td.bad, #systems td.good { font-weight: bold }
+#systems .hint { margin-bottom: 0 }
+#systems { margin-bottom: 16px }
+#faultCount { font: bold 12px var(--mono); background: #bd1423; color: white; padding: 3px 6px; border-radius: 3px }
+#mapName { max-width: 220px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+@media (max-width: 1120px) {
+  #critical { grid-template-columns: repeat(3, 1fr) }
+  .diagnosticGrid { grid-template-columns: 1fr }
+  .metrics { grid-template-columns: 1fr 1fr }
+  .pack { grid-column: 1 / -1; grid-template-columns: 1fr 1fr }
+}
+@media (max-width: 790px) {
+  nav { gap: 12px; justify-content: space-between; flex-wrap: wrap }
+  nav button { font-size: 13px }
+  #critical { grid-template-columns: repeat(2, 1fr) }
+  .metrics { grid-template-columns: 1fr }
+  .metrics canvas { width: calc(100% + 28px); margin-inline: -14px }
+  .pack strong { font-size: 24px }
+  .pack em { font-size: 13px }
+  .pack h2 { font-size: 12px }
+}
+#vesc { padding: 6px 12px }
+dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-top: 3px solid #c41626; padding: 24px; width: min(94%, 490px) }
+dialog::backdrop { background: #000a }
+.node { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 12px; align-items: center; margin: 14px 0 }
+.node label { color: var(--dim); font-size: 13px }
+.node input { display: block; width: 100%; margin-top: 6px; min-width: 0 }
+#vescError:not(:empty) { margin-bottom: 12px }
+@media (max-width: 980px) {
+  .tools { padding-bottom: 12px }
+  nav { width: 100% }
+  .tools .space { display: none }
+}
+
+/* Playback uses the same workspace and charts as a live session. */
+select { color: var(--text); background: #28282c; border: 1px solid #46464a; border-radius: 3px; padding: 8px; font: inherit }
+#limits, #profile, #load, #transport button, #events button, #resetEnergy { font-size: 13px; padding: 7px 12px }
+#transport, #alerts { margin-bottom: 14px; padding: 12px 16px; border: 1px solid var(--line); background: #202024 }
+#transport .row { flex-wrap: wrap }
+#logTitle { overflow-wrap: anywhere }
+#logInfo { font-size: 13px; color: var(--dim); margin-right: auto }
+#controls { display: flex; gap: 14px; margin-top: 12px; align-items: center; font: 13px var(--mono) }
+#play { min-width: 78px; justify-content: center }
+input[type=range] { flex: 1; min-width: 55px; padding: 0; cursor: pointer; accent-color: var(--highlight) }
+#alerts { background: #39221e; color: #ffce9d; border-left: 3px solid var(--gold); width: 100%; text-align: left }
+#energy { display: grid; grid-template-columns: repeat(5, 1fr) auto; align-items: center; padding: 14px 20px; gap: 16px; color: var(--dim) }
+#energy span { display: block; font-size: 11px; text-transform: uppercase; margin-bottom: 6px; letter-spacing: 1px; font-weight: bold }
+#energy strong { font: bold 20px var(--mono); color: var(--text) }
+#energy .warning { color: var(--gold) }
+.outOfRange { outline: 2px solid var(--gold); outline-offset: 2px }
+#limitDialog { width: min(94%, 520px) }
+.limitRow { display: grid; grid-template-columns: 2fr 1fr 1fr; align-items: center; gap: 8px; margin-bottom: 8px }
+.limitRow input { width: 100%; min-width: 0; padding: 8px }
+#limitError:not(:empty) { margin: 12px 0 }
+#vehicleForm > label { display: grid; gap: 8px; margin-top: 12px; font-weight: 600 }
+#vehicleForm select { min-width: 0; width: 100% }
+#vehicleForm .row { gap: 10px }
+#vehicleForm .row, #limitForm .row, #freeze .row { flex-wrap: wrap }
+#freeze { width: min(94%, 690px) }
+#trigger, #offset { overflow-wrap: anywhere }
+#offset { font: 13px var(--mono); margin-top: 12px; color: var(--gold) }
+#freeze .scroll { max-height: 46vh }
+#snapshot tr:first-child { background: #302326 }
+#snapshot td { font-size: 13px }
+#events td:nth-child(4).bad { color: var(--red) }
+#events td:nth-child(4).good { color: #63dd94 }
+@media (max-width: 1100px) {
+  #link { display: none }
+  #energy { grid-template-columns: repeat(3, 1fr) }
+  .identity .subtitle { display: none }
+}
+@media (max-width: 790px) {
+  #energy { grid-template-columns: repeat(2, 1fr) }
+  #controls { flex-wrap: wrap; gap: 10px }
+  #controls input { order: 1; flex-basis: 100% }
+  .bar { padding-block: 8px }
+  .bar .space { flex-basis: calc(100% - 180px) }
+  .identity::before { bottom: 0 }
 }

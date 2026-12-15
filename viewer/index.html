@@ -4,9 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%2213%2025%2074%2074%22%20fill%3D%22%23e21b24%22%3E%3Cpath%20d%3D%22M27%2030H75.5L85%2046.5%2068.5%2061%2056%2039.5Z%22/%3E%3Cpath%20d%3D%22M25%2031.5%2045%2038%2033.5%2058.5%2040%2091%2015%2047.5Z%22/%3E%3Cpath%20d%3D%22M38%2070.5H58L84%2049.5%2060%2092H42.5Z%22/%3E%3C/svg%3E">
   <title>SZEngine · Hybrid powertrain</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="protocol.js"></script>
+  <script defer src="analysis.js"></script>
+  <script defer src="recording.js"></script>
   <script defer src="demo.js"></script>
   <script defer src="app.js"></script>
 </head>
@@ -33,6 +36,8 @@
     </div>
     <span class="space"></span>
     <span id="link" class="pill">Offline</span>
+    <input type="file" id="logInput" accept=".csv,text/csv" hidden>
+    <button id="openLog">Open SD log</button>
     <button id="demo">Try demo</button>
     <button id="connect" class="primary">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3v6m8-6v6M5 9h14v2a7 7 0 0 1-14 0zm7 9v4"/></svg>
@@ -54,34 +59,159 @@
   <div class="tools">
     <nav>
       <button id="overview" aria-pressed="true">Overview</button>
+      <button id="diagnostics" aria-pressed="false">Status &amp; faults <span id="faultCount" hidden></span></button>
       <button id="monitor" aria-pressed="false">Raw CAN <span id="count">0</span></button>
     </nav>
     <span class="space"></span>
     <span id="mapName">No signal map</span>
+    <button id="limits">Limits</button>
+    <button id="profile">Vehicle</button>
     <button id="load">Load map</button>
     <input id="map" type="file" accept=".csv,text/csv" hidden>
-    <a href="signal-map.csv" download>CSV template</a>
+
   </div>
+  <dialog id="vehicleDialog" aria-labelledby="vehicleTitle">
+    <form id="vehicleForm">
+      <h2 id="vehicleTitle">SZEngine vehicle map</h2>
+      <p class="hint">HCU 5ee02a0 defines the dash packets but its active task only prints to serial. Check CAN1 for 600–603, 610–612 and 620. VESC traffic may be on a different bus.</p>
+      <label>Module voltage scale
+        <select id="scale">
+          <option value="0">Unconfirmed · display raw counts</option>
+          <option value="0.0001">0.1 mV / count · 42,000 = 4.2 V</option>
+          <option value="0.001">1 mV / count · 42,000 = 42 V</option>
+        </select>
+      </label>
+      <label>Pack current · signed, last word of 0x612
+        <select id="ampsPerCount">
+          <option value="1">1 A / count · positive discharge</option>
+          <option value="-1">1 A / count · negative discharge</option>
+          <option value="0.1">0.1 A / count · positive discharge</option>
+          <option value="-0.1">0.1 A / count · negative discharge</option>
+        </select>
+      </label>
+      <label>Motor pole pairs · both LMT 3080/9 motors
+        <input id="poles" type="number" min="1" max="200" placeholder="Leave blank to show electrical rpm">
+      </label>
+      <p class="hint">Shaft rpm = eRPM ÷ pole pairs. Two poles give one pair, so shaft rpm equals eRPM. Left VESC 79, right VESC 108. Check voltage, current scale and polarity against the BMS before interpreting energy.</p>
+      <div class="row">
+        <button type="button" id="vesc">VESC map</button>
+        <a href="signal-map.csv" download>CSV template</a>
+        <button type="button" id="cancelVehicle">Cancel</button>
+        <button type="submit" class="primary">Use HCU map</button>
+      </div>
+      <p class="hint">Applying a map resets live statistics and reprocesses any open log. Press Esc to cancel.</p>
+    </form>
+  </dialog>
+  <dialog id="limitDialog" aria-labelledby="limitsTitle">
+    <form id="limitForm">
+      <h2 id="limitsTitle">Warning limits</h2>
+      <p class="hint">Values outside these limits trigger a viewer warning and a freeze frame. Blank limits are disabled. The vehicle is unaffected.</p>
+      <div id="limitFields"></div>
+      <p id="limitError" role="alert" class="bad"></p>
+      <p class="hint">Applying limits recalculates playback. Live changes apply to incoming samples.</p>
+      <div class="row">
+        <button type="button" id="clearLimits">Clear fields</button>
+        <button type="button" id="cancelLimits">Cancel</button>
+        <button type="submit" class="primary">Apply limits</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="freeze" aria-labelledby="freezeTitle">
+    <div class="row"><h2 id="freezeTitle">Freeze frame</h2><button id="closeFreeze">Close</button></div>
+    <p id="trigger" class="hint"></p>
+    <div class="row">
+      <button id="previousPoint" aria-label="Previous sample">−</button>
+      <input type="range" min="0" max="0" id="sample" aria-label="Sample relative to event">
+      <button id="nextPoint" aria-label="Next sample">+</button>
+      <button id="atTrigger">Trigger</button>
+    </div>
+    <p id="offset"></p>
+    <div class="scroll"><table>
+      <thead><tr><th>Signal</th><th>At trigger</th><th>Selected</th></tr></thead>
+      <tbody id="snapshot"></tbody>
+    </table></div>
+    <p class="hint">Up to five seconds each side. Only received samples are shown. Continue playback to collect later samples.</p>
+  </dialog>
+  <dialog id="vescDialog" aria-labelledby="vescTitle">
+    <form id="vescForm">
+      <h2 id="vescTitle">Native VESC broadcasts</h2>
+      <p class="hint">Use only if CAN1 carries standard extended VESC STATUS (0x09) and STATUS_4 (0x10) messages. Confirm the firmware format and both node IDs in VESC Tool.</p>
+      <div class="node">
+        <b>Motor 1</b>
+        <label>CAN ID (decimal)<input type="number" min="0" max="254" id="node1" value="79" required></label>
+        <label>Pole pairs<input type="number" min="1" id="pairs1" value="1" required></label>
+      </div>
+      <div class="node">
+        <b>Motor 2</b>
+        <label>CAN ID (decimal)<input type="number" min="0" max="254" id="node2" value="108" required></label>
+        <label>Pole pairs<input type="number" min="1" id="pairs2" value="1" required></label>
+      </div>
+      <p class="hint">Downloads a new CSV with eight motor signals. Copy these rows into your vehicle CSV if needed, then select Load map. This does not change the active map or send CAN messages.</p>
+      <p class="bad" role="alert" id="vescError"></p>
+      <div class="row">
+        <button type="button" id="cancelVesc">Cancel</button>
+        <button type="submit" class="primary">Download CSV</button>
+      </div>
+    </form>
+  </dialog>
+  <section id="transport" hidden>
+    <div class="row">
+      <b id="logTitle"></b><span id="logInfo"></span>
+      <button id="closeLog">Close log</button>
+    </div>
+    <div id="controls" hidden>
+      <button id="play" class="primary">Play</button>
+      <span id="elapsed"></span>
+      <input type="range" id="seek" min="0" max="0" step="any" value="0" aria-label="Seek through recording">
+      <span id="duration"></span>
+      <select id="speed" aria-label="Playback speed">
+        <option value="0.25">0.25×</option><option value="0.5">0.5×</option>
+        <option value="1" selected>1×</option><option value="2">2×</option>
+        <option value="4">4×</option><option value="8">8×</option><option value="16">16×</option>
+      </select>
+    </div>
+  </section>
   <p id="error" role="alert" hidden></p>
   <p id="notice" hidden></p>
+  <button id="alerts" hidden></button>
   <section id="dashboard">
+    <div id="critical" aria-label="System status"></div>
     <div class="metrics">
-      <article id="pack_voltage">
-        <h2>Pack voltage</h2><strong>—</strong> <em>V</em>
-        <canvas aria-label="Recent pack voltage"></canvas>
-      </article>
-      <article id="pack_current">
-        <h2>Pack current</h2><strong>—</strong> <em>A</em>
-        <canvas aria-label="Recent pack current"></canvas>
-      </article>
-      <article id="motor_rpm">
-        <h2>Motor speed</h2><strong>—</strong> <em>rpm</em>
-        <canvas aria-label="Recent motor speed"></canvas>
-      </article>
+      <div class="pack">
+        <article id="pack_voltage">
+          <h2>Pack voltage</h2><strong>—</strong> <em>V</em>
+          <canvas aria-label="Recent pack voltage"></canvas>
+        </article>
+        <article id="pack_current">
+          <h2>Pack current</h2><strong>—</strong> <em>A</em>
+          <canvas aria-label="Recent pack current"></canvas>
+        </article>
+      </div>
+      <template id="motorCard">
+        <article class="drive">
+          <h2></h2>
+          <div class="speed"><strong>—</strong> <em>rpm</em></div>
+          <canvas></canvas>
+          <dl>
+            <div><dt>Motor current</dt><dd>—</dd></div>
+            <div><dt>Motor temperature</dt><dd>—</dd></div>
+            <div><dt>Controller temperature</dt><dd>—</dd></div>
+          </dl>
+        </article>
+      </template>
     </div>
+    <article id="energy">
+      <div><span>Pack power</span><strong id="power">—</strong> kW</div>
+      <div><span>Drawn</span><strong id="drawn">—</strong> Wh</div>
+      <div><span>Returned</span><strong id="returned">—</strong> Wh</div>
+      <div><span>Net energy</span><strong id="net">—</strong> Wh</div>
+      <div><span>Integrated</span><strong id="measured">—</strong> s</div>
+      <button id="resetEnergy">Reset energy</button>
+    </article>
+    <p id="energyNote" class="hint"></p>
     <div class="arrays">
       <article>
-        <div class="row"><h2>Module voltages</h2><small>V</small></div>
+        <div class="row"><h2>Module voltages</h2><small id="moduleUnit">V</small></div>
         <div id="modules"></div>
         <div class="summary" id="voltageStats"></div>
       </article>
@@ -93,6 +223,34 @@
     </div>
     <p class="hint">Traces show the last 30 s. Bars and colors scale to current readings. Values clear after 2 s without an update.</p>
   </section>
+  <section id="systems" hidden>
+    <div class="diagnosticGrid">
+      <article>
+        <div class="row"><h2>System status</h2><small>CAN 1</small></div>
+        <div class="scroll"><table>
+          <thead><tr><th>Signal</th><th>ID / hex</th><th>Value</th><th>Age</th></tr></thead>
+          <tbody id="states"></tbody>
+        </table></div>
+      </article>
+      <article>
+        <div class="row"><h2>Fault flags</h2><small id="coverage"></small></div>
+        <div class="scroll"><table>
+          <thead><tr><th>Signal</th><th>ID / hex</th><th>State</th><th>Age</th></tr></thead>
+          <tbody id="faults"></tbody>
+        </table></div>
+        <p id="noFaultMap" class="hint">No fault signals mapped. Fault state unknown.</p>
+      </article>
+    </div>
+    <article>
+      <div class="row"><h2>Fault &amp; warning history</h2><small>Last 100 changes</small></div>
+      <div class="scroll"><table>
+        <thead><tr><th>Time since boot / s</th><th>Signal</th><th>ID / hex</th><th>State</th><th>Inspect</th></tr></thead>
+        <tbody id="events"></tbody>
+      </table></div>
+      <p class="hint" id="noEvents">No transitions observed in this session.</p>
+    </article>
+    <p class="hint">Only fresh mapped signals can report a clear flag. History resets on disconnect, logger restart or map change.</p>
+  </section>
   <section id="raw" hidden>
     <article>
       <div class="row">
@@ -101,13 +259,13 @@
       </div>
       <div class="scroll">
         <table>
-          <thead><tr><th>ID / hex</th><th>Format</th><th>DLC</th><th>Payload / hex</th><th>Seen</th><th>Age</th><th>Time / µs</th></tr></thead>
+          <thead><tr><th>ID / hex</th><th>Format</th><th>DLC</th><th>Payload / hex</th><th>Seen</th><th>Hz</th><th>Stream</th><th>Age</th><th>Time / µs</th></tr></thead>
           <tbody id="frames"></tbody>
         </table>
         <p id="empty">Waiting for CAN frames</p>
       </div>
     </article>
-    <p class="hint">The monitor keeps the most recent 512 identifiers. Counts are frames received by this viewer. Timestamps are relative to logger boot.</p>
+    <p class="hint">Latest 512 IDs plus mapped IDs. Frequency uses up to 32 intervals on the logger clock. Late means a gap longer than three recent periods and 250 ms. Stale means no frame for two seconds.</p>
   </section>
   <footer>
     <div><span>CAN received</span><strong id="received">—</strong></div>
