@@ -51,3 +51,16 @@ inline size_t formatFrame(const Frame &f, char (&line)[MaxLine]) {
     line[n++] = '\n';
     return n;
 }
+
+enum class State { Boot, Ready, Starting, Recording, Stopping, SdError, CanError };
+enum class Light { Off, Green, Red };
+
+inline Light indicator(State state, uint32_t now) {
+    switch (state) {
+        case State::Recording:
+        case State::Stopping: return Light::Red; // wait for the SD close acknowledgement
+        case State::SdError: return now % 1000 < 250 ? Light::Off : Light::Green;
+        case State::CanError: return now % 250 < 125 ? Light::Off : Light::Green;
+        default: return Light::Green;
+    }
+}

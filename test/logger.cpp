@@ -70,7 +70,18 @@ static void testLogging() {
 }
 
 int main() {
+    for (auto state : {State::Boot, State::Ready, State::Starting}) {
+        assert(indicator(state, 0) == Light::Green);
+    }
+    for (auto state : {State::Recording, State::Stopping}) {
+        assert(indicator(state, 0) == Light::Red);
+        assert(indicator(state, 375) == Light::Red);
+    }
+    assert(indicator(State::SdError, 150) == Light::Off);
+    assert(indicator(State::SdError, 300) == Light::Green);
+    assert(indicator(State::CanError, 150) == Light::Green);
+    assert(indicator(State::CanError, 300) == Light::Off);
     testButton();
     testLogging();
-    puts("Button and recording tests passed");
+    puts("Indicator, button and recording tests passed");
 }

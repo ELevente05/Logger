@@ -1,6 +1,6 @@
 :root {
-  --bg: #0c1015; --panel: #141a21; --line: #28323c; --dim: #9daeba;
-  --text: #eff5fa; --mint: #58e6b8; --blue: #79baff; --gold: #ffc078; --red: #ff8283;
+  --bg: #101012; --panel: #1b1b1e; --line: #353539; --dim: #bbbbc1;
+  --text: #fafafa; --highlight: #ff5963; --rose: #ff9397; --gold: #ffc078; --red: #ff646d;
   --mono: "Cascadia Mono", Consolas, "Liberation Mono", monospace;
   font: 14px "Segoe UI", Arial, sans-serif;
   color: var(--text);
@@ -11,13 +11,16 @@
 body, h1, h2, p { margin: 0 }
 [hidden] { display: none !important }
 .wrap { width: min(94%, 1330px); margin: auto }
-header { border-bottom: 1px solid var(--line); background: #10151b }
+header {
+  border-top: 3px solid #c41626; border-bottom: 1px solid var(--line);
+  background: linear-gradient(118deg, #303033 0 28%, transparent 28%),
+    repeating-linear-gradient(118deg, #202023 0 2px, #1d1d20 2px 6px);
+}
 .bar, .brand, .heading, .row, .tools, nav, .recorder, button, .pill, .summary {
   display: flex; align-items: center; gap: 12px;
 }
 .bar { min-height: 72px }
-.brand { font: italic 900 22px Arial, sans-serif; letter-spacing: -1px; gap: 8px }
-.brand svg, a, .eyebrow b { color: var(--mint) }
+a, .eyebrow b { color: var(--highlight) }
 .subtitle, .eyebrow, footer span, .pill, small {
   color: var(--dim); font-size: 11px; text-transform: uppercase; font-weight: 650; letter-spacing: 1.15px;
 }
@@ -26,27 +29,27 @@ header { border-bottom: 1px solid var(--line); background: #10151b }
 .pill { gap: 8px }
 .pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor }
 #link { margin-right: 12px }
-.good { color: var(--mint) }
+.good { color: #63dd94 }
 .warning { color: var(--gold) }
 .bad, #error { color: var(--red) }
 button, input {
   font: inherit; font-size: 13px; font-weight: 600; color: var(--text);
-  border-radius: 7px; background: #1a222b; border: 1px solid #33404d;
+  border-radius: 3px; background: #28282c; border: 1px solid #46464a;
   padding: 10px 15px; gap: 7px;
 }
 button, a { cursor: pointer }
-button:hover { background: #263545 }
+button:hover { background: #39393e }
 button:disabled { opacity: .48; cursor: default }
 a { font-size: 13px; font-weight: 600; text-decoration: none }
 a:hover { text-decoration: underline }
-.primary { background: var(--mint); border-color: transparent; color: #0e2420 }
-.primary:hover { background: #8af6d4 }
+.primary { background: #c41626; border-color: transparent; color: #ffffff }
+.primary:hover { background: #e12131 }
 .heading, .row { justify-content: space-between }
 .heading { margin: 28px 0 15px }
 .eyebrow { letter-spacing: 1.5px }
 .eyebrow b { margin: 0 5px }
-h1 { margin-top: 5px; font-size: 30px; letter-spacing: -1px }
-.recorder { background: #131920; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px }
+h1 { text-transform: uppercase; font-style: italic; font-weight: 900; margin-top: 5px; font-size: 30px; letter-spacing: -1px }
+.recorder { background: #1a1a1d; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px }
 #file, #mapName, .hint, #empty { color: var(--dim); font-size: 13px }
 #file { border-left: 1px solid var(--line); padding-left: 12px }
 .tools { border-bottom: 1px solid var(--line); margin-bottom: 18px; flex-wrap: wrap }
@@ -54,36 +57,36 @@ nav { gap: 24px }
 nav button { background: none; border: none; border-bottom: 2px solid transparent; border-radius: 0;
   padding: 15px 0; color: var(--dim); font-size: 14px }
 nav button:hover { color: var(--text); background: none }
-nav button[aria-pressed=true] { border-color: var(--mint); color: var(--mint) }
-#count, small { background: #232e39; font: 12px var(--mono); color: var(--text); padding: 3px 6px; border-radius: 4px }
+nav button[aria-pressed=true] { border-color: var(--highlight); color: var(--highlight) }
+#count, small { background: #343439; font: 12px var(--mono); color: var(--text); padding: 3px 6px; border-radius: 4px }
 #load { padding: 6px 12px }
-#notice, #error { margin-bottom: 16px; padding: 10px 14px; border-radius: 6px; background: #201c1f; line-height: 1.5 }
-#notice { color: #bdd3e6; background: #172330 }
+#notice, #error { margin-bottom: 16px; padding: 10px 14px; border-radius: 3px; background: #201c1f; line-height: 1.5 }
+#notice { border-left: 3px solid #db1c2a; color: #ffd2d4; background: #301c20 }
 .metrics, .arrays { display: grid; gap: 16px }
 .metrics { grid-template-columns: repeat(3, 1fr); margin-bottom: 16px }
 .arrays { grid-template-columns: 1.38fr 1fr }
-article { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px; min-width: 0 }
-h2 { font-size: 16px; font-weight: 600; letter-spacing: -.3px }
-.metrics article { --accent: var(--mint); padding-bottom: 0; overflow: hidden }
-#pack_current { --accent: var(--blue) }
-#motor_rpm { --accent: var(--gold) }
+article { background: linear-gradient(135deg, #232326, var(--panel) 55%); border: 1px solid var(--line); border-radius: 3px; padding: 20px; min-width: 0 }
+h2 { text-transform: uppercase; font-style: italic; font-size: 16px; font-weight: 800; letter-spacing: .3px }
+.metrics article { --accent: var(--highlight); padding-bottom: 0; overflow: hidden }
+#pack_current { --accent: var(--rose) }
+#motor_rpm { --accent: #ff3744 }
 .metrics h2 { color: var(--dim); font-size: 14px; margin-bottom: 8px; letter-spacing: 0 }
-.metrics h2::before { content: ""; display: inline-block; height: 9px; width: 9px;
-  margin-right: 9px; background: var(--accent); border-radius: 2px; transform: skewX(-18deg) }
-.metrics strong { font-size: clamp(32px, 3.2vw, 46px); font-weight: 600; letter-spacing: -1.6px }
+.metrics h2::before { content: ""; display: inline-block; height: 12px; width: 5px;
+  margin-right: 9px; background: var(--accent); border-radius: 2px; transform: skewX(-28deg) }
+.metrics strong { font-size: clamp(32px, 3.2vw, 46px); font-weight: 700; letter-spacing: -1.6px }
 em { color: var(--dim); font-size: 18px; font-style: normal; margin-left: 4px }
 canvas { display: block; width: calc(100% + 40px); margin: 4px -20px 0; height: 58px }
 #modules, #temps { display: grid; gap: 7px; margin: 20px 0 16px; height: 208px }
 #modules { grid-template-columns: repeat(10, minmax(0, 1fr)) }
 #modules div { display: grid; gap: 9px; grid-template-rows: auto 1fr auto; text-align: center; font: 600 14px var(--mono) }
-#modules i { position: relative; width: 68%; margin: auto; height: 100%; background: #202a33; border-radius: 4px; overflow: hidden }
+#modules i { position: relative; width: 68%; margin: auto; height: 100%; background: #2c2c31; border-radius: 4px; overflow: hidden }
 #modules i::after { content: ""; position: absolute; inset: auto 0 0; height: var(--fill, 0%);
- background: linear-gradient(180deg, #5ee6bd, #227861); border-radius: 4px 4px 0 0; transition: height .16s }
+ background: repeating-linear-gradient(0deg, transparent 0 9px, #16161970 9px 11px), linear-gradient(180deg, #ff4450, #960c1b); border-radius: 4px 4px 0 0; transition: height .16s }
 #modules label, #temps label { color: var(--dim); font: 12px var(--mono) }
 #temps { grid-template-columns: repeat(4, 1fr) }
-#temps div { display: flex; align-items: center; justify-content: space-around; background: #202a33;
-  font: 600 16px var(--mono); border-radius: 6px; gap: 3px; padding: 3px }
-#temps label { color: #c1cdd7 }
+#temps div { display: flex; align-items: center; justify-content: space-around; background: #2c2c31;
+  font: 600 16px var(--mono); border-radius: 3px; gap: 3px; padding: 3px }
+#temps label { color: #e2dadd }
 .summary { padding-top: 15px; border-top: 1px solid var(--line); justify-content: space-between; font-size: 13px }
 .summary span { color: var(--dim) }
 .summary b { margin-left: 6px; color: var(--text); font-family: var(--mono) }
@@ -94,8 +97,8 @@ footer strong { font: 600 15px var(--mono) }
 .scroll { overflow: auto; max-height: 58vh; margin-top: 15px }
 table { width: 100%; text-align: left; border-collapse: collapse; white-space: nowrap; font: 14px var(--mono) }
 td, th { padding: 12px; border-bottom: 1px solid var(--line) }
-th { position: sticky; top: 0; background: #1c252e; font: 600 13px "Segoe UI", Arial, sans-serif; color: var(--dim) }
-td:first-child { color: var(--mint) }
+th { position: sticky; top: 0; background: #28282c; font: 600 13px "Segoe UI", Arial, sans-serif; color: var(--dim) }
+td:first-child { color: var(--highlight) }
 .stale { opacity: .55 }
 #empty { padding: 32px; text-align: center }
 @media (max-width: 1120px) {
@@ -113,6 +116,6 @@ td:first-child { color: var(--mint) }
   footer { grid-template-columns: repeat(2, 1fr) }
   article { padding: 14px }
   .summary, .recorder { flex-wrap: wrap }
-  .brand { font-size: 16px }
+  .brand svg { width: 155px }
   button { padding: 8px }
 }

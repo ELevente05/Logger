@@ -1,4 +1,4 @@
-# Formula Student CAN logger
+# SZEngine · Formula Student CAN logger
 
 Phase 1 targets the Interface board's ESP32-S3-WROOM-1U-N16. It records
 **Classic CAN1 at 500 kbit/s** in listen-only mode. There is no CAN transmission,
@@ -31,17 +31,20 @@ filtering by vehicle ID, CAN2 capture or dependency on a connected PC.
 
 ### LED3
 
-The common anode is wired to 3.3 V. Blue is always on through R15, so the
-visible colors below are approximate mixtures. Red and green are active low.
+LED3 uses active-low red and green outputs. For pure green and red, leave
+R15 unpopulated. The supplied schematic connects blue to ground through R15
+with no GPIO control. If fitted, blue stays lit and shifts green to cyan
+and red to magenta.
 
-| Indication | Meaning |
+| Driven channel | Meaning |
 | --- | --- |
-| Steady green + blue (cyan) | Ready, file closed |
-| Fast flashing green over blue | Initializing, opening or draining a file |
-| Steady red + blue (magenta) | Recording |
-| Steady red with fast flashing green | Recording with detected CAN or SD queue loss |
-| Flashing red over blue | SD fault. Check card and free space, then hold S3 for 2 s to retry recording |
-| Red and green flashing together | Fatal initialization fault. Check the board and restart |
+| Steady green | Powered, initializing, ready or opening a file |
+| Steady red | Recording or finishing the SD write. Wait for steady green before removing power |
+| Green interrupted once per second | SD fault. Check the card and free space, then hold S3 for 2 s to retry |
+| Green flashing four times per second | Initialization failure. Check the board and restart |
+
+Check the viewer counters for frame loss. The red channel stays steady
+throughout recording even if frames are dropped.
 
 ### Wiring from Interface.pdf and the KiCad project
 

@@ -11,7 +11,6 @@ constexpr int SdCs = 9, Can2Cs = 10, Mosi = 11, Sck = 12, Miso = 13;
 constexpr char Mount[] = "/sd";
 constexpr unsigned Baud = 921600;
 
-enum class State { Boot, Ready, Starting, Recording, Stopping, SdError, CanError };
 const char *const names[] = {"BOOT", "READY", "STARTING", "RECORDING", "STOPPING",
                              "SD_ERROR", "CAN_ERROR"};
 struct Reply {
@@ -26,7 +25,7 @@ struct Status {
 QueueHandle_t diskQueue, replies, usbQueue, updates;
 Status status{};
 RecordButton button;
-bool stopPending = false, sessionLoss = false;
+bool stopPending = false;
 LogFile logFile;
 
 bool startCan() {
@@ -111,7 +110,6 @@ void controls(uint32_t now) {
         status.state = response.state;
         status.file = response.file;
         stopPending = false;
-        if (status.state == State::Recording) sessionLoss = false;
     }
     Frame command{};
     if (button.update(digitalRead(Button) == LOW, now)) {
@@ -130,19 +128,10 @@ void controls(uint32_t now) {
 }
 
 void display(uint32_t now) {
-    bool red = false, green = false;
-    switch (status.state) {
-        case State::Ready: green = true; break;
-        case State::Recording:
-            red = true;
-            green = sessionLoss && (now / 125) % 2;
-            break;
-        case State::SdError: red = (now / 250) % 2; break;
-        case State::CanError: red = green = (now / 250) % 2; break;
-        default: green = (now / 125) % 2; break;
-    }
-    digitalWrite(Red, red ? LOW : HIGH);
-    digitalWrite(Green, green ? LOW : HIGH);
+    const auto light = indicator(status.state, now);
+    // LED3 is common-anode. R15 independently powers its blue channel.
+    digitalWrite(Red, light == Light::Red ? LOW : HIGH);
+    digitalWrite(Green, light == Light::Green ? LOW : HIGH);
 }
 
 void capture() {
@@ -161,7 +150,6 @@ void capture() {
         ++status.received;
         if (status.state == State::Recording && !xQueueSend(diskQueue, &frame, 0)) {
             ++status.sdLost;
-            sessionLoss = true;
         }
         if (!xQueueSend(usbQueue, &frame, 0)) ++status.usbLost;
     }
@@ -171,7 +159,6 @@ void publish() {
     twai_status_info_t info{};
     if (twai_get_status_info(&info) == ESP_OK) {
         unsigned lost = info.rx_missed_count + info.rx_overrun_count;
-        if (lost != status.canLost && status.state == State::Recording) sessionLoss = true;
         status.canLost = lost;
         status.errors = info.bus_error_count;
     }
@@ -183,6 +170,7 @@ void setup() {
     pinMode(Button, INPUT_PULLUP);
     pinMode(Red, OUTPUT);
     pinMode(Green, OUTPUT);
+    display(millis());
     pinMode(Can2Cs, OUTPUT);
     digitalWrite(Can2Cs, HIGH);
     pinMode(SdCs, OUTPUT);

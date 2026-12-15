@@ -159,13 +159,13 @@ function renderStatus(now) {
   else pill("link", "USB live", "good");
 
   const state = live?.state;
-  const recording = state === "RECORDING";
+  const recording = state === "RECORDING" || state === "STOPPING";
   const fault = state?.endsWith("ERROR");
   pill("sd", state ? state.replace("_", " ") : "SD unknown",
        fault || recording ? "bad" : state === "READY" ? "good" : "warning");
   const file = live?.file ? "LOG" + String(live.file).padStart(5, "0") + ".CSV" : "";
   $("file").textContent = demo ? "Simulated data only" :
-    recording || state === "STOPPING" ? file :
+    recording ? file :
     state === "SD_ERROR" ? "Check card · hold S3 for 2 s to retry" :
     state === "CAN_ERROR" ? "Check logger and restart" :
     state === "STARTING" ? "Opening log file" :
@@ -234,7 +234,7 @@ function renderGroup(ids, current, voltage) {
     const level = low === high ? 0.5 : (value - low) / (high - low);
     if (voltage) tile.style.setProperty("--fill", value == null ? "0%" : (35 + 60 * level) + "%");
     else tile.style.background = value == null ? "" :
-      "hsl(" + (202 - 175 * level) + " 42% 25%)";
+      `hsl(354 ${12 + 68 * level}% ${19 + 19 * level}%)`;
   }
   const summary = $(voltage ? "voltageStats" : "tempStats");
   summary.replaceChildren();
