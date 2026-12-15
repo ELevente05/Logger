@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Logger · Hybrid powertrain</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="protocol.js"></script>
+  <script defer src="demo.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <div class="brand">
+      <svg width="40" height="32" viewBox="0 0 42 32" aria-hidden="true">
+        <path fill="currentColor" d="M1 27 13 5h7L8 27zm11 0L24 5h7L19 27zm11 0 7-13h8l-4 7h7l-3 6z"/>
+      </svg>LOGGER
+    </div>
+    <div class="subtitle">Formula Student<br>Telemetry</div>
+    <span class="space"></span>
+    <span id="link" class="pill">Offline</span>
+    <button id="demo">Try demo</button>
+    <button id="connect" class="primary">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3v6m8-6v6M5 9h14v2a7 7 0 0 1-14 0zm7 9v4"/></svg>
+      <span>Connect USB</span>
+    </button>
+  </div>
+</header>
+<main class="wrap">
+  <div class="heading">
+    <div>
+      <div class="eyebrow">CAN 1 <b>/</b> <span id="bitrate">500</span> kbit/s</div>
+      <h1>Hybrid powertrain</h1>
+    </div>
+    <div class="recorder">
+      <span id="sd" class="pill">SD unknown</span>
+      <span id="file">Hold S3 for 2 s to start or stop</span>
+    </div>
+  </div>
+  <div class="tools">
+    <nav>
+      <button id="overview" aria-pressed="true">Overview</button>
+      <button id="monitor" aria-pressed="false">Raw CAN <span id="count">0</span></button>
+    </nav>
+    <span class="space"></span>
+    <span id="mapName">No signal map</span>
+    <button id="load">Load map</button>
+    <input id="map" type="file" accept=".csv,text/csv" hidden>
+    <a href="signal-map.csv" download>CSV template</a>
+  </div>
+  <p id="error" role="alert" hidden></p>
+  <p id="notice" hidden></p>
+  <section id="dashboard">
+    <div class="metrics">
+      <article id="pack_voltage">
+        <h2>Pack voltage</h2><strong>—</strong> <em>V</em>
+        <canvas aria-label="Recent pack voltage"></canvas>
+      </article>
+      <article id="pack_current">
+        <h2>Pack current</h2><strong>—</strong> <em>A</em>
+        <canvas aria-label="Recent pack current"></canvas>
+      </article>
+      <article id="motor_rpm">
+        <h2>Motor speed</h2><strong>—</strong> <em>rpm</em>
+        <canvas aria-label="Recent motor speed"></canvas>
+      </article>
+    </div>
+    <div class="arrays">
+      <article>
+        <div class="row"><h2>Module voltages</h2><small>V</small></div>
+        <div id="modules"></div>
+        <div class="summary" id="voltageStats"></div>
+      </article>
+      <article>
+        <div class="row"><h2>Temperatures</h2><small>°C</small></div>
+        <div id="temps"></div>
+        <div class="summary" id="tempStats"></div>
+      </article>
+    </div>
+    <p class="hint">Traces show the last 30 s. Bars and colors scale to current readings. Values clear after 2 s without an update.</p>
+  </section>
+  <section id="raw" hidden>
+    <article>
+      <div class="row">
+        <h2>Latest frames</h2>
+        <input id="filter" type="search" placeholder="Filter hex ID" aria-label="Filter hex ID">
+      </div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>ID / hex</th><th>Format</th><th>DLC</th><th>Payload / hex</th><th>Seen</th><th>Age</th><th>Time / µs</th></tr></thead>
+          <tbody id="frames"></tbody>
+        </table>
+        <p id="empty">Waiting for CAN frames</p>
+      </div>
+    </article>
+    <p class="hint">The monitor keeps the most recent 512 identifiers. Counts are frames received by this viewer. Timestamps are relative to logger boot.</p>
+  </section>
+  <footer>
+    <div><span>CAN received</span><strong id="received">—</strong></div>
+    <div><span>CAN errors</span><strong id="errors">—</strong></div>
+    <div><span>CAN lost</span><strong id="canLost">—</strong></div>
+    <div><span>SD dropped</span><strong id="sdLost">—</strong></div>
+    <div><span>USB dropped</span><strong id="usbLost">—</strong></div>
+  </footer>
+</main>
+</body>
+</html>
