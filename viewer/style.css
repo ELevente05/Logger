@@ -13,13 +13,25 @@ body, h1, h2, p { margin: 0 }
 .wrap { width: min(94%, 1330px); margin: auto }
 header {
   border-top: 3px solid #c41626; border-bottom: 1px solid var(--line);
-  background: linear-gradient(118deg, #303033 0 28%, transparent 28%),
-    repeating-linear-gradient(118deg, #202023 0 2px, #1d1d20 2px 6px);
+  overflow: hidden;
+  background: repeating-linear-gradient(118deg, #202023 0 2px, #1d1d20 2px 6px);
 }
-.bar, .brand, .heading, .row, .tools, nav, .recorder, button, .pill, .summary {
+.bar, .identity, .brand, .heading, .row, .tools, nav, .recorder, button, .pill, .summary {
   display: flex; align-items: center; gap: 12px;
 }
-.bar { min-height: 72px }
+.bar { min-height: 72px; isolation: isolate }
+.identity { position: relative; flex: none; white-space: nowrap }
+.identity::before {
+  content: ""; position: absolute; z-index: -1;
+  inset: -100px -42px -100px -100vw;
+  background: #303033; transform: skewX(-28deg);
+}
+@media (max-width: 930px) {
+  #link { display: none }
+}
+@media (max-width: 790px) {
+  .identity::before { right: -16px }
+}
 a, .eyebrow b { color: var(--highlight) }
 .subtitle, .eyebrow, footer span, .pill, small {
   color: var(--dim); font-size: 11px; text-transform: uppercase; font-weight: 650; letter-spacing: 1.15px;
