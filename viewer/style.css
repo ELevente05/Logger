@@ -142,9 +142,15 @@ td:first-child { color: var(--highlight) }
 #critical b { display: block; margin-top: 6px; font-size: 16px; overflow-wrap: anywhere }
 #critical b::before { content: ""; display: inline-block; height: 7px; width: 7px; border-radius: 50%; margin: 0 8px 2px 0; background: currentColor }
 #critical .unknown { color: #aaaab1 }
-.pack { display: grid; gap: 12px; min-width: 0 }
+.pack { display: grid; grid-auto-rows: 1fr; gap: 12px; min-width: 0 }
 .pack article, .drive { padding-top: 15px }
-.pack canvas { height: 38px }
+.pack article {
+  display: grid; grid-template-columns: 1fr auto auto; grid-template-rows: auto minmax(68px, 1fr);
+  align-items: center; padding-top: 10px;
+}
+.pack h2 { margin: 0 6px 0 0 }
+.pack em { margin-left: 7px }
+.pack canvas { grid-column: 1 / -1; height: 0; min-height: 100%; margin-top: 0 }
 .drive canvas { height: 68px; margin-bottom: 8px }
 .metrics strong { font-size: clamp(30px, 2.7vw, 40px) }
 .drive dl { margin: 0 }
@@ -176,6 +182,9 @@ td:first-child { color: var(--highlight) }
   .pack strong { font-size: 24px }
   .pack em { font-size: 13px }
   .pack h2 { font-size: 12px }
+}
+@media (max-width: 640px) {
+  .pack { grid-template-columns: 1fr }
 }
 #vesc { padding: 6px 12px }
 dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-top: 3px solid #c41626; padding: 24px; width: min(94%, 490px) }

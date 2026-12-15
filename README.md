@@ -37,7 +37,14 @@ open `http://127.0.0.1:8765/` in Chrome or Edge.
 | **USB live** | The PC is receiving logger status. Check **CAN received** separately to confirm traffic. |
 | **Recording** | The logger has opened a file. The filename appears beside the state. Only the board's S3 button controls recording. |
 
-Traces cover the last 30 seconds. Module bars use a fixed linear scale from 2.5 V
+The graphs show 30 seconds of readings at their original timestamps. During
+live monitoring and playback they redraw at about 30 frames per second.
+Each signal updates at its own CAN message rate. For fast signals the graph
+keeps up to three readings per 50 ms, including the minimum, maximum and
+latest value. A gap of two seconds or more breaks the line. Chart sampling
+does not affect the raw log, energy calculation or fault detection.
+
+Module bars use a fixed linear scale from 2.5 V
 (empty) to 4.2 V (full). Values outside this range remain visible numerically.
 Raw counts and temperature colors use relative scaling. The dashed 0 A line
 separates discharge above the line from regeneration below it. Spread is the highest fresh reading minus the

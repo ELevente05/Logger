@@ -2,7 +2,7 @@
 
 const $ = id => document.getElementById(id);
 const {modules, temps, drives, critical, isFlag, isStatus, parseMap, lineReader} = Telemetry;
-const metrics = ["pack_voltage", "pack_current", ...drives.map(motor => motor.speed)];
+const {metrics, traceMs} = Analysis;
 let settings = {scale: 0.0001, pairs: 1, ampsPerCount: 1, ...readSettings("vehicle")}, thresholds;
 try { thresholds = Analysis.validateLimits(readSettings("limits")); }
 catch { thresholds = {}; }
@@ -440,16 +440,22 @@ function plot(card, trace, now) {
   const canvas = card.querySelector("canvas");
   const ratio = window.devicePixelRatio || 1;
   const w = canvas.clientWidth, h = canvas.clientHeight;
-  canvas.width = w * ratio;
-  canvas.height = h * ratio;
+  if (!w || !h) return;
+  if (canvas.width !== Math.round(w * ratio)) canvas.width = Math.round(w * ratio);
+  if (canvas.height !== Math.round(h * ratio)) canvas.height = Math.round(h * ratio);
   const ctx = canvas.getContext("2d");
-  ctx.scale(ratio, ratio);
-  const color = getComputedStyle(card).getPropertyValue("--accent").trim();
-  const points = trace.filter(p => p.value != null).map(p => p.value);
-  if (!points.length) return;
+  ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
+  ctx.clearRect(0, 0, w, h);
   const isCurrent = card.id === "pack_current";
-  if (isCurrent) points.push(0);
-  const min = Math.min(...points), max = Math.max(...points);
+  let min = isCurrent ? 0 : Infinity, max = isCurrent ? 0 : -Infinity;
+  let first = 0;
+  while (first < trace.length && trace[first].time < now - traceMs) first++;
+  if (first === trace.length) return;
+  for (let i = first; i < trace.length; i++) {
+    min = Math.min(min, trace[i].value);
+    max = Math.max(max, trace[i].value);
+  }
+  const color = getComputedStyle(card).getPropertyValue("--accent").trim();
   const yFor = value => max === min ? h / 2 : h - 9 - (h - 17) * (value - min) / (max - min);
   const baseline = isCurrent ? yFor(0) : h;
   if (isCurrent) {
@@ -457,6 +463,7 @@ function plot(card, trace, now) {
     ctx.font = "11px monospace";
     ctx.fillText("0 A", 5, baseline + 4);
     ctx.strokeStyle = "#b9b9c3";
+    ctx.lineWidth = 1;
     ctx.setLineDash([5, 4]);
     ctx.beginPath();
     ctx.moveTo(30, baseline);
@@ -470,6 +477,7 @@ function plot(card, trace, now) {
   ctx.strokeStyle = color;
   ctx.fillStyle = fill;
   ctx.lineWidth = 2;
+  ctx.lineJoin = "round";
   let start, end;
   function flush() {
     if (start == null) return;
@@ -479,9 +487,10 @@ function plot(card, trace, now) {
     ctx.fill();
     start = null;
   }
-  for (const {time, value} of trace) {
-    if (value == null) { flush(); continue; }
-    const x = w * (1 - (now - time) / 30000);
+  for (let i = first; i < trace.length; i++) {
+    const {time, value} = trace[i];
+    if (i > first && time - trace[i - 1].time >= staleMs) flush();
+    const x = w * (1 - (now - time) / traceMs);
     const y = yFor(value);
     if (start == null) {
       ctx.beginPath();
@@ -728,20 +737,7 @@ function render() {
   if (!$("raw").hidden) return renderFrames(now);
   if ($("dashboard").hidden) return;
   renderEnergy(current);
-  for (const name of metrics) {
-    const value = current(name);
-    const card = $(name);
-    card.querySelector("strong").textContent = value == null ? "—" :
-      name.endsWith("_rpm") ? Math.round(value).toLocaleString("en-US") : value.toFixed(2);
-    card.querySelector("strong").classList.toggle("warning", value != null && !!session.values.get(name)?.alert);
-    const trace = [];
-    for (const point of session.traces) {
-      if (point.ms < now - 30000) continue;
-      if (trace.length && point.ms - trace.at(-1).time >= staleMs) trace.push({time: point.ms});
-      trace.push({time: point.ms, value: point.data[name]});
-    }
-    plot(card, trace, now);
-  }
+  renderCharts(now);
   for (const [i, motor] of drives.entries()) {
     $(motor.speed).querySelector("em").textContent = speedUnit();
     $(motor.speed).querySelector("h2").textContent = session.map.hcu ?
@@ -757,6 +753,35 @@ function render() {
   renderGroup(temps, current, false);
 }
 
+function renderCharts(now) {
+  for (const name of metrics) {
+    const value = session.current(name, now);
+    const card = $(name);
+    const reading = card.querySelector("strong");
+    const text = value == null ? "—" :
+      name.endsWith("_rpm") ? Math.round(value).toLocaleString("en-US") : value.toFixed(2);
+    if (reading.textContent !== text) reading.textContent = text;
+    reading.classList.toggle("warning", value != null && !!session.values.get(name)?.alert);
+  }
+  for (const name of metrics) plot($(name), session.traces.get(name), now);
+}
+
+// Scroll the traces independently of table updates. The logger timestamps
+// determine every point, including during accelerated playback.
+let nextChart = 0, nextPanel = 0;
+function refresh(time) {
+  const active = !$("dashboard").hidden && (playing || demo || port);
+  if (time >= nextPanel) {
+    render();
+    nextPanel = time + (active ? 100 : 200);
+    nextChart = time + 1000 / 30;
+  } else if (active && time >= nextChart) {
+    renderCharts(clock());
+    nextChart += 1000 / 30;
+  }
+  requestAnimationFrame(refresh);
+}
+
 reset();
 render();
-setInterval(render, 200);
+requestAnimationFrame(refresh);

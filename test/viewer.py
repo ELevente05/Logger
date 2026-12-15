@@ -43,6 +43,16 @@ with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_
         await image.decode();
         return image.naturalWidth > 0;
     }""")
+    for width in [390, 768, 1366]:
+        page.set_viewport_size({"width": width, "height": 900})
+        assert page.evaluate("""() => [...document.querySelectorAll(".pack article")].every(card => {
+            const rect = tag => card.querySelector(tag).getBoundingClientRect();
+            const title = rect("h2"), value = rect("strong"), graph = rect("canvas");
+            return title.right <= value.left && title.top < value.bottom && title.bottom > value.top &&
+              graph.height >= 68 && graph.top >= value.bottom &&
+              Math.abs(card.getBoundingClientRect().bottom - graph.bottom) <= 2 &&
+              card.scrollWidth <= card.clientWidth;
+        })""")
     page.click("#diagnostics")
     expect(find("#states")).to_contain_text("Discharging")
     expect(find("#coverage")).to_have_text("4/4 fresh")

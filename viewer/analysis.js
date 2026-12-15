@@ -71,6 +71,29 @@ const Analysis = (() => {
     return {state: late ? "Late" : "Live", hz};
   }
 
+  // Chart samples follow each signal's own CAN clock. Bound fast streams
+  // to the low, high and latest reading per 50 ms, in arrival order.
+  const metrics = ["pack_voltage", "pack_current", ...T.drives.map(d => d.speed)];
+  const traceMs = 30000;
+  function addPoint(trace, time, value) {
+    while (trace.length && trace[0].time < time - traceMs) trace.shift();
+    if (trace.at(-1)?.time === time) trace.pop();
+    trace.push({time, value});
+    const start = trace.length - 4;
+    if (start < 0 || trace[start].time < Math.floor(time / 50) * 50) return;
+    let low = start, high = start;
+    for (let i = start + 1; i < trace.length; i++) {
+      if (trace[i].value < trace[low].value) low = i;
+      if (trace[i].value > trace[high].value) high = i;
+    }
+    for (let i = start; i < trace.length - 1; i++) {
+      if (i !== low && i !== high) {
+        trace.splice(i, 1);
+        break;
+      }
+    }
+  }
+
   class Session {
     constructor(map, thresholds = {}, sumModules = false) {
       this.map = map;
@@ -80,7 +103,7 @@ const Analysis = (() => {
       this.frames = new Map();
       this.energy = new Energy();
       this.events = [];
-      this.traces = [];
+      this.traces = new Map(metrics.map(name => [name, []]));
       this.recent = [];
       this.pending = [];
       this.count = 0;
@@ -98,8 +121,6 @@ const Analysis = (() => {
     }
     sample(ms) {
       const point = this.snapshot(ms);
-      this.traces.push(point);
-      while (this.traces[0].ms < ms - 30000) this.traces.shift();
       this.recent.push(point);
       while (this.recent[0].ms < ms - windowMs) this.recent.shift();
       this.pending = this.pending.filter(event => point.ms - event.ms <= windowMs);
@@ -136,6 +157,8 @@ const Analysis = (() => {
           changes.push({name, value, active: !!alert, warning: alert || "In range"});
         }
         this.values.set(name, {value, now: ms, alert});
+        const trace = this.traces.get(name);
+        if (trace) addPoint(trace, ms, value);
         if (name === "pack_voltage" || name === "pack_current") packChanged = true;
         if (name === "pack_current") currentChanged = true;
         if (name.startsWith("module_")) moduleChanged = true;
@@ -182,12 +205,12 @@ const Analysis = (() => {
       if (!lastSample || ms - lastSample.ms >= 200) this.sample(ms);
       else if (ms === lastSample.ms) {
         // Multiple IDs may share one timestamp. Keep the end of that batch
-        // for traces and surrounding samples, preserving the exact trigger.
+        // for surrounding freeze samples, preserving the exact trigger.
         lastSample.data = this.snapshot(ms).data;
       }
     }
   }
 
-  return {Session, Energy, rate, limits, validateLimits, staleMs, windowMs};
+  return {Session, Energy, rate, limits, validateLimits, staleMs, windowMs, metrics, traceMs};
 })();
 if (typeof module !== "undefined") module.exports = Analysis;

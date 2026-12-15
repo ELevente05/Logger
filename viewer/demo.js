@@ -5,7 +5,8 @@ function simulation(accept) {
   const {signals, header, parseMap, lineReader, modules, temps, drives} = Telemetry;
   const names = [...signals, "status_hcu", "fault_bms", "fault_motor_1", "fault_motor_2", "fault_hcu"];
   const rows = names.map((name, i) => {
-    const factor = name.startsWith("pack_") || modules.includes(name) ? 0.01 :
+    const factor = name === "pack_voltage" || modules.includes(name) ? 0.001 :
+      name === "pack_current" ? 0.01 :
       temps.includes(name) || name.endsWith("_temp") || name.endsWith("_current") ? 0.1 : 1;
     return [name, (0x600 + (i >> 2)).toString(16), 0, (i % 4) * 16, 16, "intel",
             +name.endsWith("_current"), factor, 0, "", ""].join(",");
@@ -19,7 +20,7 @@ function simulation(accept) {
     const drive = Math.sin(t * 0.95) + 0.3 * Math.sin(t * 2.8);
     const current = 44 + 61 * drive;
     const volts = modules.map((_, i) =>
-      Math.round(398 - current * 0.18 + 3 * Math.sin(i * 5 + t * 0.3)));
+      Math.round(3980 - current * 1.8 + 30 * Math.sin(i * 5 + t * 0.3)));
     const data = {
       pack_voltage: volts.reduce((a, b) => a + b, 0), pack_current: Math.round(current * 100),
       fan_rpm: Math.round(1840 + 90 * Math.sin(t)), sdc: 1, contactor: 1,
@@ -45,5 +46,5 @@ function simulation(accept) {
     receive(["@1", Math.floor(t * 1000), "READY", 0, 500, frames, 0, 0, 0, 0].join(",") + "\n");
   }
   tick();
-  return {timer: setInterval(tick, 100), map};
+  return {timer: setInterval(tick, 50), map};
 }

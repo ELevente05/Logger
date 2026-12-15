@@ -16,7 +16,7 @@ test("42 V pack and two-pole LMT defaults, raw mode and alternate current polari
   assert.equal(s.current("module_10", 0), 4.2);
   assert.equal(s.current("pack_voltage", 0), 42);
   assert.equal(s.current("motor_2_rpm", 0), -8000);
-  assert.equal(s.traces[0].data.motor_2_rpm, -8000);
+  assert.equal(s.traces.get("motor_2_rpm")[0].value, -8000);
   assert.equal(s.events.length, 0);
   const raw = new Session(T.hcuMap({scale: 0, ampsPerCount: -0.1}));
   for (const id of ["610", "611"]) raw.push(packet(0, id, "10A4".repeat(4)));
@@ -122,4 +122,30 @@ test("CSV playback crosses blocks, skips broken rows, supports rewind and reject
   await assert.rejects(Log.open(new Blob([[header, lines[2], lines[1]].join("\n")])), /backwards/);
   await assert.rejects(Log.open(new Blob([header])), /No valid/);
   await assert.rejects(Log.open(new Blob([T.header])), /time_us/);
+});
+
+test("chart readings keep their own timestamps between freeze samples", () => {
+  const s = new Session(map);
+  const times = [0, 100, 199, 300, 401, 501];
+  for (const ms of times) {
+    s.push(packet(ms, "612", "409C409C00001400"));
+    s.push(packet(ms + 1, "620", "0000000000000003"));
+  }
+  assert.deepEqual(s.traces.get("pack_current").map(p => p.time), times);
+  assert.equal(s.traces.get("motor_1_rpm").length, 0);
+  assert.deepEqual(s.recent.map(p => p.ms), [0, 200, 401]);
+  s.push(packet(30501, "612", "409C409C00001500"));
+  assert.deepEqual(s.traces.get("pack_current"), [{time:501,value:20}, {time:30501,value:21}]);
+});
+
+test("fast chart streams retain short peaks, troughs and the latest sample", () => {
+  const s = new Session(map);
+  for (let ms = 0; ms < 50; ms++) {
+    const amps = ms === 9 ? "9CFF" : ms === 18 ? "FA00" : "1400";
+    s.push(packet(ms, "612", "409C409C0000" + amps));
+  }
+  assert.deepEqual(s.traces.get("pack_current"), [
+    {time:9,value:-100}, {time:18,value:250}, {time:49,value:20}
+  ]);
+  assert.equal(s.count, 50);
 });
