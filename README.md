@@ -4,7 +4,85 @@ Phase 1 targets the Interface board's ESP32-S3-WROOM-1U-N16. It records
 **Classic CAN1 at 500 kbit/s** in listen-only mode. There is no CAN transmission,
 filtering by vehicle ID, CAN2 capture or dependency on a connected PC.
 
-## First use
+[Open the app](#open-the-app) · [Record a run](#record-a-run) · [How it works](#how-it-works) · [Signal map](#configure-vehicle-signals) · [Troubleshooting](#troubleshooting)
+
+## Open the app
+
+1. Download or clone this branch. If you downloaded a ZIP, extract it first.
+2. Open [viewer/index.html](viewer/index.html) **from your local folder** in desktop Chrome or Edge. Keep the files in `viewer/` together. No app installation or internet connection is required.
+3. Select **Try demo** to explore the dashboard without the board. Select **Exit demo** before connecting to the car.
+
+![SZEngine dashboard showing simulated readings for all 29 signals](docs/dashboard.png)
+
+**Try demo** runs only synthetic frames through the viewer's decoder.
+Exit demo to use USB. No telemetry is sent to a server. If a browser
+restricts local files, serve the viewer on this PC from the project root
+with `python -m http.server 8765 --bind 127.0.0.1 --directory viewer` and
+open `http://127.0.0.1:8765/` in Chrome or Edge.
+
+### Read the dashboard
+
+| View | What to look for |
+| --- | --- |
+| **Overview** | Pack voltage, pack current and motor speed with 30-second traces. The ten module bars and sixteen temperature tiles show current readings. Spread is the highest reading minus the lowest among channels with fresh data. |
+| **Raw CAN** | Latest frame per identifier, even without a signal map. Enter part of the hexadecimal ID in **Filter hex ID**. The viewer keeps up to 512 identifiers. |
+| **USB live** | The PC is receiving logger status. Check **CAN received** separately to confirm traffic. |
+| **Recording** | The logger has opened a file. The filename appears beside the state. Only the board's S3 button controls recording. |
+
+In **Raw CAN**, STD and EXT identify 11-bit and 29-bit IDs. DLC is the data
+length code. RTR identifies a remote request with no payload. **Seen** counts
+frames for that ID in the viewer. **Age** measures time since the PC last
+saw it. Rows fade after two seconds without an update.
+
+**The vehicle signal map is currently blank.** Until you fill it in, use
+Raw CAN for live traffic. The overview will show dashes. You can still
+record a complete run without decoding any signals.
+
+## Record a run
+
+For a new board, complete [board setup](#board-setup) first.
+
+1. **Prepare.** Insert a FAT32 card and power the board. For standalone recording, skip the USB step.
+2. **Monitor if needed.** Connect J3 before recording, click **Connect USB** and select the CP2102. Verify that expected IDs update in **Raw CAN**. Use **Load map** if you have the team's [signal definitions](#configure-vehicle-signals).
+3. **Start.** Hold S3 for two seconds and release. Confirm steady red and, if connected, **Recording**. Note the filename and loss counters.
+4. **Stop.** Hold S3 again for two seconds and release. Red stays on while queued frames are written. Wait for steady green and, if connected, **Ready**.
+5. **Save the run.** Compare the loss counters with their starting values. Disconnect USB, power down and copy the new CSV from the SD card to the team's run folder. Keep the original file with the signal map version and test notes.
+
+**Connect USB** opens live monitoring. The browser does not download the SD
+files. **Load map** accepts a signal definition CSV only. Recorded CSV files
+are for offline analysis and cannot be replayed in this viewer.
+
+## How it works
+
+```text
+CAN1 at 500 kbit/s → SN65HVD232 transceiver → ESP32-S3 TWAI receiver
+                                               │
+                                      Timestamp each frame
+                                               │
+                    ┌──────────────────────────┴────────────────────┐
+                    ▼                                               ▼
+           During recording                                 While powered
+           2,048-frame queue                                128-frame queue
+                    │                                               │
+             SPI → SD card                                 UART0 → CP2102
+             Raw CSV file                                          │
+                                                       USB → Raw CAN view
+                                                                   │
+                                                      Signal map → Overview
+```
+
+The receiver accepts standard and extended Classic CAN frames. The firmware
+adds a timestamp and passes copies to independent SD and USB tasks. When a
+queue fills, the logger counts drops on that path. A USB drop alone does
+not imply a missing SD row. Loss at the CAN receiver affects both paths.
+
+A debounced two-second press requests a new recording. The SD task mounts
+the card, creates a new file and writes its header before confirming the
+start. On stop, the firmware puts a stop marker behind the final queued
+frame. The SD task processes the remaining frames, syncs and closes the
+file before reporting **Ready**.
+
+## Board setup
 
 1. Confirm the board matches the schematic options below. Insert a FAT32 SD
    card in J1 before power-up. The logger never formats it.
@@ -16,18 +94,11 @@ filtering by vehicle ID, CAN2 capture or dependency on a connected PC.
    ```
    The environment name comes from the original project. The configuration
    sets the board's 16 MB flash, Arduino 2.0.17 and UART0 serial output.
-3. For live monitoring, connect a USB data cable to J3 **before recording**.
-   Open `viewer/index.html` in desktop Chrome or Edge, click **Connect USB**
-   and select the CP2102 serial port. A CP210x VCP driver may be required.
-   The DTR/RTS auto-programming circuit can reset the board when the port
-   opens or closes. Avoid reconnecting, uploading or opening another serial
-   monitor during a run.
-4. Check **Raw CAN** for the expected IDs and data. A ready LED indicates
-   storage readiness, not bus activity. USB monitoring also runs while stopped
-   and when the SD card is missing.
-5. Hold the side button S3 for **2 seconds**. Release after the recording
-   indication. A longer hold triggers only once. Hold again for 2 seconds to
-   stop. Wait for steady ready before powering down or removing the card.
+3. If the CP2102 does not appear in the port list, install the Silicon Labs CP210x VCP driver.
+
+**Connect or disconnect only while stopped.** The DTR/RTS auto-programming
+circuit can reset the board when the port opens or closes. Avoid refreshing
+the page, uploading firmware or opening another serial monitor during a run.
 
 ### LED3
 
@@ -65,7 +136,7 @@ logger is passive. The schematic shares ground between USB and the board.
 Verify power and isolation with the team's electrical lead before connecting
 a PC to the vehicle.
 
-## Data and PC viewer
+## SD files and USB protocol
 
 Each start creates a new file from `LOG00001.CSV` through `LOG99999.CSV`
 at card root, skipping existing names. Example standard and extended frames
@@ -94,13 +165,7 @@ I/O failure stops recording and reports SD_ERROR. A file with an error
 may be incomplete. USB is best effort. A busy bus can exceed the UART's
 roughly 92 kB/s capacity. PC-side losses are not counted by the board.
 
-**Try demo** runs only synthetic frames through the viewer's decoder.
-Exit demo to use USB. No telemetry is sent to a server. If a browser
-restricts local files, serve the viewer on this PC from the project root
-with `python -m http.server 8765 --bind 127.0.0.1 --directory viewer` and
-open `http://127.0.0.1:8765/` in Chrome or Edge.
-
-### Adding the vehicle definitions later
+## Configure vehicle signals
 
 Copy [viewer/signal-map.csv](viewer/signal-map.csv). Fill any subset of the
 29 rows and leave unused rows empty after their names. Save as comma-separated
@@ -133,6 +198,20 @@ Missing or stale readings show a dash after two seconds. The voltage bars,
 temperature colors and traces scale to observed values. They are relative
 comparisons, not vehicle safety limits. Verify the mapping against known
 measurements before relying on any decoded reading.
+
+## Troubleshooting
+
+| Symptom | Check |
+| --- | --- |
+| No port or connection refused | Exit demo, use desktop Chrome or Edge, check board power and the USB data cable, then close the PlatformIO serial monitor. |
+| **No status** | No valid status arrived in the last two seconds. When stopped, check the selected port and firmware version. |
+| **USB live** but no frames | Check that the bus is active, CAN1 H/L are connected correctly, termination is appropriate and the bus uses 500 kbit/s Classic CAN. |
+| Raw frames arrive but a value is blank | Check the map row, ID format, payload length and multiplex condition. Verify that frames arrive at least once every two seconds. |
+| A value looks wrong | Check bit order, signedness, factor and offset against a known measurement. |
+| **SD_ERROR** | Treat the current file as incomplete. Check free space and FAT32 formatting. A two-second hold retries and starts a new recording if successful. |
+| **CAN errors** or **CAN lost** increases | Check bus wiring, timing and load. Compare the recording against a known frame sequence. |
+| **SD dropped** increases | The card could not keep up with incoming frames. Bench-test another card at peak bus load. |
+| **USB dropped** increases | Live traffic exceeded the USB queue capacity. Check the SD and CAN counters separately before assessing the recording. |
 
 ## Checks
 
