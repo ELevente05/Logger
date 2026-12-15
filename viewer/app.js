@@ -447,7 +447,23 @@ function plot(card, trace, now) {
   const color = getComputedStyle(card).getPropertyValue("--accent").trim();
   const points = trace.filter(p => p.value != null).map(p => p.value);
   if (!points.length) return;
+  const isCurrent = card.id === "pack_current";
+  if (isCurrent) points.push(0);
   const min = Math.min(...points), max = Math.max(...points);
+  const yFor = value => max === min ? h / 2 : h - 9 - (h - 17) * (value - min) / (max - min);
+  const baseline = isCurrent ? yFor(0) : h;
+  if (isCurrent) {
+    ctx.fillStyle = "#dddde3";
+    ctx.font = "11px monospace";
+    ctx.fillText("0 A", 5, baseline + 4);
+    ctx.strokeStyle = "#b9b9c3";
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.moveTo(30, baseline);
+    ctx.lineTo(w, baseline);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
   const fill = ctx.createLinearGradient(0, 0, 0, h);
   fill.addColorStop(0, color + "50");
   fill.addColorStop(1, color + "00");
@@ -458,15 +474,15 @@ function plot(card, trace, now) {
   function flush() {
     if (start == null) return;
     ctx.stroke();
-    ctx.lineTo(end, h);
-    ctx.lineTo(start, h);
+    ctx.lineTo(end, baseline);
+    ctx.lineTo(start, baseline);
     ctx.fill();
     start = null;
   }
   for (const {time, value} of trace) {
     if (value == null) { flush(); continue; }
     const x = w * (1 - (now - time) / 30000);
-    const y = max === min ? h / 2 : h - 9 - (h - 17) * (value - min) / (max - min);
+    const y = yFor(value);
     if (start == null) {
       ctx.beginPath();
       ctx.moveTo(x, y);
@@ -487,8 +503,11 @@ function renderGroup(ids, current, voltage) {
     tile.classList.toggle("outOfRange", value != null && !!session.values.get(name)?.alert);
     tile.querySelector("span").textContent = session.map.hcu && name === "temp_12" ? "N/A" : value?.toFixed(precision) ?? "—";
     const level = low === high ? 0.5 : (value - low) / (high - low);
-    if (voltage) tile.style.setProperty("--fill", value == null ? "0%" : (35 + 60 * level) + "%");
-    else tile.style.background = value == null ? "" :
+    if (voltage) {
+      const percent = moduleUnit() === "raw" ? 35 + 60 * level :
+        Math.max(0, Math.min(100, 100 * (value - 2.5) / (4.2 - 2.5)));
+      tile.style.setProperty("--fill", value == null ? "0%" : percent + "%");
+    } else tile.style.background = value == null ? "" :
       `hsl(354 ${12 + 68 * level}% ${19 + 19 * level}%)`;
   }
   const summary = $(voltage ? "voltageStats" : "tempStats");
@@ -733,7 +752,7 @@ function render() {
       $(name).classList.toggle("warning", value != null && !!session.values.get(name)?.alert);
     }
   }
-  $("moduleUnit").textContent = moduleUnit();
+  $("moduleUnit").textContent = moduleUnit() === "raw" ? "Raw · relative" : "2.5–4.2 V";
   renderGroup(modules, current, true);
   renderGroup(temps, current, false);
 }

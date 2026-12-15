@@ -37,8 +37,10 @@ open `http://127.0.0.1:8765/` in Chrome or Edge.
 | **USB live** | The PC is receiving logger status. Check **CAN received** separately to confirm traffic. |
 | **Recording** | The logger has opened a file. The filename appears beside the state. Only the board's S3 button controls recording. |
 
-Traces cover the last 30 seconds. Module bars and temperature colors scale
-to the current readings. Spread is the highest fresh reading minus the
+Traces cover the last 30 seconds. Module bars use a fixed linear scale from 2.5 V
+(empty) to 4.2 V (full). Values outside this range remain visible numerically.
+Raw counts and temperature colors use relative scaling. The dashed 0 A line
+separates discharge above the line from regeneration below it. Spread is the highest fresh reading minus the
 lowest. Use **Limits** for absolute warnings. Demo data has its own signal
 map and includes states missing from the supplied HCU.
 
