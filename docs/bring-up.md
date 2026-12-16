@@ -14,7 +14,7 @@ BOM d0153ee has 63 fitted and 79 empty sites. The table records the original bui
 
 | ID | Procedure | Pass criteria | Result |
 | --- | --- | --- | --- |
-| H1 | U1 and D26 fitted, C4 absent. Fit the specified 100 nF 0603 capacitor at C4 before validating CAN1. Check U1 pin 2 and D26 ground connections. | Local bypass installed, joints sound, ground continuous and no supply short. Hold CAN1 validation until corrected. | |
+| H1 | U1 and D26 fitted, C4 absent. Fit the specified 100 nF 0603 capacitor at C4 before validating CAN1. Check U1 pin 2 and D26 ground connections. | Local bypass installed, joints sound, ground continuous and no supply short. Hold CAN1 validation until corrected. | ✓ |
 | H2 | R42 and R43 absent. Fit separate 5.1 kΩ 0603 pull-downs from J3 CC1 and CC2 to ground. Measure each with cables disconnected. | Each CC pin measures about 5.1 kΩ to ground. No bridge between CC pins. Require the two-orientation test in A5 for USB-C acceptance. | |
 | H3 | D5 absent. USB cannot power the board through this path. Verify U3 pin 8 supply polarity and pin 1 ground. Inspect the connector area for rework. | Approved separate input supply available. Check USB ground compatibility and absence of backfeed before connecting a PC. Keep D5 open for this build. | |
 | H4 | R13 and R14 fitted. R15 ties LED3 blue to ground through 1 kΩ. Remove R15 for the specified green and red indication. | R15 open. Confirm green idle and red recording in A4–A7. With R15 fitted, expect cyan and magenta hues. Hold color sign-off. | |
