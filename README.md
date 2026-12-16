@@ -153,17 +153,22 @@ file before reporting **Ready**.
 
 [Editable assembly BOM](docs/SZEngine-Logger-BOM.xlsx) · [CSV snapshot](docs/SZEngine-Logger-BOM.csv) · [Offline component locator](docs/SZEngine-Logger-Locator.html)
 
-For the photographed board, open the Excel **BOM** sheet and filter **Population**
-(column B) to **Verify**. Select **Fitted** or **Empty** after inspection.
-The workbook recalculates totals. **Photo read** preserves the original estimate.
-Owner confirmations take precedence. The CSV and locator are snapshots.
-Open the downloaded HTML locally to find a reference on either face.
+The [reviewed BOM](docs/SZEngine-Logger-BOM.xlsx) at `d0153ee` lists **63 fitted and 79 empty** component sites. Column B records the assembly. Photo estimates and original inspection notes are historical. The CSV and locator reflect this same build. Open the downloaded locator in a browser and select **Missing or conflict** to see C4, R42, R43 and R15.
 
-On this assembly, C4 is missing. Fit the specified 100 nF bypass at U1
-before CAN validation. R15 is fitted, so expect a blue contribution to
-LED3 until R15 is removed. R34 and C19 are absent. Test the S3 button
-with the firmware's internal pull-up and debounce. R11 and R12 are open.
-Verify bus termination separately.
+### Before using the reviewed board
+
+Start with [checks H1–H9](docs/bring-up.md#00--as-built-review-and-corrections). Record rework separately. Population alone cannot establish electrical operation.
+
+| Function | Assessment and next check |
+| --- | --- |
+| Power | D5 is absent. Use approved external power at U3 pin 8 with ground at pin 1. USB alone has no designed board supply path. Verify isolation, polarity and no backfeed. Never apply the 42 V pack to U3. Check U5 output capacitance against its datasheet and monitor temperature and 3.3 V stability under SD load. |
+| CAN1 | U1 and D26 are fitted. Install C4 (100 nF, 0603) at U1 before validation. R11 and R12 are open. Check the two bus ends for termination. |
+| USB-C | R42 and R43 are empty. Fit a separate 5.1 kΩ 0603 pull-down on each CC line. A USB-C host may otherwise fail to detect the board. Test both plug orientations with a C-to-C cable and external board power. |
+| Programming | CP2102 and its UART links are fitted. R27/R28 select CP2102 with R29/R30 open. Verify automatic upload because the manual reset and boot switches are absent. |
+| Recording | S3 relies on the internal pull-up and 30 ms software debounce because R34/C19 are absent. Test for false triggers under load. Remove R15 for pure LED colors. |
+| SD and shared SPI | The SD socket and MISO pull-up R46 are fitted. D1 is absent, reducing ESD protection. Review before field use. U4 must release MISO. Restore C5 (100 nF) for the powered CAN2 transceiver U2 even though CAN2 capture is disabled. |
+
+### Build and upload
 
 1. Confirm the board matches the schematic options below. Insert a FAT32 SD
    card in J1 before power-up. The logger never formats it.
@@ -204,15 +209,11 @@ throughout recording even if frames are dropped.
 | --- | --- |
 | CAN1 via U1 SN65HVD232 | TX GPIO4, RX GPIO5. U3 pin 4 CAN H, pin 6 CAN L, pin 1 GND |
 | SD over shared SPI | CS GPIO9, MOSI GPIO11, SCK GPIO12, MISO GPIO13. MCP2515 CS GPIO10 held high |
-| Side button S3 | GPIO38 to GND, pull-up R34, 30 ms debounce |
+| Side button S3 | GPIO38 to GND, internal pull-up, R34/C19 absent, 30 ms debounce |
 | LED3 | Red GPIO42 via R13, green GPIO41 via R14 |
 | USB-C J3 | CP2102 IC3 to UART0 TX GPIO43 and RX GPIO44, 921600 baud 8N1 |
 
-Check actual assembly against the schematic. It marks R27/R28 fitted and
-R29/R30 DNP for the CP2102 route, and R11 (CAN1 termination) DNP. The
-production BOM lists these parts together. Verify the USB routes are not
-both populated and that CAN termination is correct for the bus. A bench
-transmitter needs another active node to acknowledge traffic because this
+A bench transmitter needs another active node to acknowledge traffic because this
 logger is passive. The schematic shares ground between USB and the board.
 Verify power and isolation with the team's electrical lead before connecting
 a PC to the vehicle.
