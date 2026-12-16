@@ -151,6 +151,20 @@ file before reporting **Ready**.
 
 ## Board setup
 
+[Editable assembly BOM](docs/SZEngine-Logger-BOM.xlsx) · [CSV snapshot](docs/SZEngine-Logger-BOM.csv) · [Offline component locator](docs/SZEngine-Logger-Locator.html)
+
+For the photographed board, open the Excel **BOM** sheet and filter **Population**
+(column B) to **Verify**. Select **Fitted** or **Empty** after inspection.
+The workbook recalculates totals. **Photo read** preserves the original estimate.
+Owner confirmations take precedence. The CSV and locator are snapshots.
+Open the downloaded HTML locally to find a reference on either face.
+
+On this assembly, C4 is missing. Fit the specified 100 nF bypass at U1
+before CAN validation. R15 is fitted, so expect a blue contribution to
+LED3 until R15 is removed. R34 and C19 are absent. Test the S3 button
+with the firmware's internal pull-up and debounce. R11 and R12 are open.
+Verify bus termination separately.
+
 1. Confirm the board matches the schematic options below. Insert a FAT32 SD
    card in J1 before power-up. The logger never formats it.
 2. Build and upload with PlatformIO from the repository root. Close anything
