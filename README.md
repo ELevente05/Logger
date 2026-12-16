@@ -4,6 +4,8 @@ Phase 1 targets the Interface board's ESP32-S3-WROOM-1U-N16. It records
 **Classic CAN1 at 500 kbit/s** in listen-only mode. There is no CAN transmission,
 filtering by vehicle ID, CAN2 capture or dependency on a connected PC.
 
+[Bring-up plan and function checklist](docs/bring-up.md) · [Print PDF](docs/bring-up.pdf) · [Editable checklist](docs/checklist.xlsx)
+
 [Open the app](#open-the-app) · [Record a run](#record-a-run) · [Replay a run](#replay-a-run) · [CAN signals](#szengine-can-signals) · [Board setup](#board-setup) · [Troubleshooting](#troubleshooting)
 
 **Before connecting to the car**, confirm which frames reach logger CAN1.
